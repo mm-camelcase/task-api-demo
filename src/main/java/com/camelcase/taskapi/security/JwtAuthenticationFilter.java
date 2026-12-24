@@ -4,8 +4,11 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
@@ -17,29 +20,30 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 
-// Note: using jakarta.servlet.Filter interface instead of standard OncePerRequestFilter due to 
-// compatibility issues with Spring GraphQL
+// Note: this implements jakarta.servlet.Filter and not OncePerRequestFilter. Spring GraphQL on
+// Spring MVC writes its response on an ASYNC dispatch, and OncePerRequestFilter skips ASYNC
+// dispatches by default. The session is stateless, so the token must be checked again there.
 // https://github.com/spring-projects/spring-graphql/issues/594
+//
+// The filter runs only inside the Spring Security filter chain. SecurityConfig stops the servlet
+// container from registering it a second time.
 
 public class JwtAuthenticationFilter implements jakarta.servlet.Filter {
 
     private static final Logger logger = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
-    private static final String[] PUBLIC_ENDPOINTS = {
-        "/api/auth/login",
-        ".html",
-        "favicon.ico",
-        "/v3/api-docs",
-        "/public",
-        "/graphiql"
-    };
-
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
+    private final RequestMatcher publicEndpoints;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserDetailsService userDetailsService) {
+    /**
+     * @param publicEndpoints the requests that need no token. SecurityConfig passes the same matcher
+     *                        it gives to the authorization rules, so there is one list.
+     */
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserDetailsService userDetailsService, RequestMatcher publicEndpoints) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
+        this.publicEndpoints = publicEndpoints;
     }
 
     @Override
@@ -50,12 +54,12 @@ public class JwtAuthenticationFilter implements jakarta.servlet.Filter {
 
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
 
-        final String authHeader = request.getHeader("Authorization");
-
-        if (isPublicEndpoint(request.getServletPath())) {
+        if (publicEndpoints.matches(request)) {
             chain.doFilter(request, response);
             return;
         }
+
+        final String authHeader = request.getHeader("Authorization");
 
         //  Handle missing token
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
@@ -72,25 +76,18 @@ public class JwtAuthenticationFilter implements jakarta.servlet.Filter {
                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities()));
         } catch (ExpiredJwtException e) {
             handleError(response, HttpServletResponse.SC_UNAUTHORIZED, "Your session has expired. Please log in again.");
-        } catch (io.jsonwebtoken.MalformedJwtException | io.jsonwebtoken.SignatureException e) {
+            return;
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            // Malformed, unsigned or wrongly signed token, or a token for a user that does not exist.
             handleError(response, HttpServletResponse.SC_UNAUTHORIZED, "Invalid authentication token.");
+            return;
         } catch (Exception e) {
             handleError(response, HttpServletResponse.SC_FORBIDDEN, "Access denied.");
+            return;
         }
 
+        // Only a request with a valid token gets this far.
         chain.doFilter(request, response);
-    }
-
-    private boolean isPublicEndpoint(String requestPath) {
-        if ("/".equals(requestPath)) {  // Allow root path
-            return true;
-        }
-        for (String endpoint : PUBLIC_ENDPOINTS) {
-            if (requestPath.endsWith(endpoint)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void handleError(HttpServletResponse response, int status, String message) throws IOException {

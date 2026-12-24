@@ -237,7 +237,21 @@ Add the following:
 
 ## 🔑 Demo User Credentials
 
-The demo user credentials are configured in the [``application.yml``](https://github.com/mm-camelcase/task-api-demo/blob/service-impl/src/main/resources/application.yml#L21). You can find the username and password there for authentication.
+No credentials are stored in this repository. The app reads them from environment variables:
+
+| Variable | Purpose | If it is not set |
+|---|---|---|
+| `ADMIN_USERNAME` | Demo user name | `admin` |
+| `ADMIN_PASSWORD` | Demo user password | A random password is made at startup and written once to the log |
+| `JWT_SECRET` | Signing secret for tokens, at least 32 bytes | A random key is made at startup, so tokens stop working when the app restarts |
+
+The generated values are for local demo use. For anything else, set all three.
+
+```sh
+export ADMIN_PASSWORD='choose-a-password'
+export JWT_SECRET="$(openssl rand -base64 48)"
+mvn spring-boot:run
+```
 
 ### **Login to Get a Token**
 
@@ -245,7 +259,7 @@ The demo user credentials are configured in the [``application.yml``](https://gi
 ```sh
 curl -X POST http://localhost:8080/api/auth/login  \
     -H "Content-Type: application/json"  \
-    -d '{"username": <USERNAME>, "password": <PASSWORD>}'
+    -d "{\"username\": \"admin\", \"password\": \"$ADMIN_PASSWORD\"}"
 
 ```
 Example Response:

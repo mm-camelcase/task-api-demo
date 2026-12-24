@@ -1,7 +1,10 @@
 package com.camelcase.taskapi.security;
 
 import java.util.Arrays;
+import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +28,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @Configuration
 public class SecurityConfig {
 
+    private static final Logger logger = LoggerFactory.getLogger(SecurityConfig.class);
+
     // The one list of paths that need no token.
     static final String[] PUBLIC_PATHS = {
                     "/api/auth/login",
@@ -46,7 +51,8 @@ public class SecurityConfig {
     @Value("${security.admin.username}")
     private String adminUsername;
 
-    @Value("${security.admin.password}")
+    // Empty unless ADMIN_PASSWORD is set. See adminPasswordOrGenerated().
+    @Value("${security.admin.password:}")
     private String adminPassword;
 
     private final JwtUtil jwtUtil;
@@ -87,7 +93,7 @@ public class SecurityConfig {
     @Bean
     public UserDetailsService userDetailsService() {
         // Hash the password once at startup. BCrypt is slow by design, and this runs on every request.
-        final String encodedPassword = passwordEncoder().encode(adminPassword);
+        final String encodedPassword = passwordEncoder().encode(adminPasswordOrGenerated());
         return username -> {
             if (!adminUsername.equals(username)) {
                 throw new UsernameNotFoundException("User not found");
@@ -98,6 +104,19 @@ public class SecurityConfig {
                     .roles("USER")
                     .build();
         };
+    }
+
+    // No password is stored in the repository. If ADMIN_PASSWORD is not set, make a random one for
+    // this run and log it once, as Spring Boot does for its own default user. An empty password is
+    // never accepted.
+    private String adminPasswordOrGenerated() {
+        if (adminPassword != null && !adminPassword.isBlank()) {
+            return adminPassword;
+        }
+        String generated = UUID.randomUUID().toString();
+        logger.warn("ADMIN_PASSWORD is not set. Generated password for user '{}' for this run: {} "
+                + "(local demo use only. Set ADMIN_PASSWORD to choose your own.)", adminUsername, generated);
+        return generated;
     }
 
     @Bean

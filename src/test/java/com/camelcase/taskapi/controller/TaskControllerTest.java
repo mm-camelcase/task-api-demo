@@ -84,7 +84,7 @@ public class TaskControllerTest {
         mockMvc.perform(post("/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"Test Task\",\"description\":\"Test Description\",\"taskStatus\":\"pending\",\"dueDate\":\"2025-03-18\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").value("Test Task"));
 
         verify(taskService, times(1)).create(any(TaskCreateRequest.class));

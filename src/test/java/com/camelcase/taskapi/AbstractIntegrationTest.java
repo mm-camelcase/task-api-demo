@@ -18,7 +18,8 @@ import com.camelcase.taskapi.service.TaskService;
 
 /**
  * Base class for tests that start the whole application and send requests through the real
- * Spring Security filter chain with MockMvc. Nothing is mocked: the spies only record calls.
+ * Spring Security filter chain with MockMvc. Nothing is mocked. The spies record calls, and one
+ * test uses a spy to force an unexpected error.
  *
  * The subclasses share one application context, so they share one in-memory database.
  * Each test class clears the tasks table before each test.

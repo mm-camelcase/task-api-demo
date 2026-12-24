@@ -1,4 +1,4 @@
 spring:
   sql:
     init:
-      data-locations: empty.sql
+      data-locations: classpath:empty.sql

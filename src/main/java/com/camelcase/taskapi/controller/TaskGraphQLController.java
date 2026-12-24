@@ -8,6 +8,7 @@ import com.camelcase.taskapi.model.TaskPage;
 import com.camelcase.taskapi.model.TaskUpdateRequest;
 import com.camelcase.taskapi.service.TaskService;
 import com.camelcase.taskapi.model.entity.TaskStatusEnum;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
 import org.springframework.graphql.data.method.annotation.Argument;
@@ -30,8 +31,12 @@ public class TaskGraphQLController {
      * Query to fetch a paginated list of tasks.
      */
     @QueryMapping(name = "taskPage")
-    public TaskPage taskPage(@Argument int page, @Argument int size, @Argument TaskStatusEnum taskStatus) {
-        Page<Task> pageResult = taskService.findAll(page, size, taskStatus != null ? taskStatus.name() : null);
+    public TaskPage taskPage(@Argument Integer page, @Argument Integer size, @Argument TaskStatusEnum taskStatus) {
+        // page and size are optional in the schema. The defaults are the same as for GET /tasks.
+        Page<Task> pageResult = taskService.findAll(
+                page != null ? page : 1,
+                size != null ? size : 10,
+                taskStatus != null ? taskStatus.name() : null);
         
         TaskPage taskPage = new TaskPage();
         taskPage.setTasks(pageResult.getContent());
@@ -53,7 +58,7 @@ public class TaskGraphQLController {
      * Mutation to create a new task.
      */
     @MutationMapping(name = "create")
-    public Task create(@Argument("taskCreateRequestInput") TaskCreateRequest request) {
+    public Task create(@Argument("taskCreateRequestInput") @Valid TaskCreateRequest request) {
         return taskService.create(request);
     }
 
@@ -61,7 +66,7 @@ public class TaskGraphQLController {
      * Mutation to update an existing task.
      */
     @MutationMapping(name = "update")
-    public Task update(@Argument String id, @Argument("taskUpdateRequestInput") TaskUpdateRequest request) {
+    public Task update(@Argument String id, @Argument("taskUpdateRequestInput") @Valid TaskUpdateRequest request) {
         return taskService.update(id, request);
     }
 
@@ -79,13 +84,5 @@ public class TaskGraphQLController {
             delete200Response.setSuccess(false);
             return delete200Response;
         }
-    }
-
-    /**
-     * Query to count tasks by status.
-     */
-    @QueryMapping
-    public int countTasks(@Argument String status) {
-        return taskService.countTasks(status);
     }
 }

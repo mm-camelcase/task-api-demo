@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Task Management API
-  description: A fully featured API for managing tasks with REST and GraphQL support.
+  description: A small API for managing tasks, with REST and GraphQL support.
   version: 1.0.0
 
 

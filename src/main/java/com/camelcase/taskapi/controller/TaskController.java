@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.Optional;
@@ -35,11 +36,11 @@ public class TaskController implements TasksApi {
     @GetMapping
     @Override
     public ResponseEntity<TaskPage> findAll(
-            @Valid @RequestParam(required = false) String status,
-            @Valid @RequestParam(defaultValue = "1") Integer page,
-            @Valid @RequestParam(defaultValue = "10") Integer size
+            @Valid @RequestParam(value = "taskStatus", required = false) String taskStatus,
+            @Valid @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @Valid @RequestParam(value = "size", defaultValue = "10") Integer size
             ) {
-        Page<Task> tasks = taskService.findAll(page, size, status);
+        Page<Task> tasks = taskService.findAll(page, size, taskStatus);
         TaskPage taskPage = new TaskPage();
         taskPage.setTasks(tasks.getContent());
         taskPage.setTotalPages(tasks.getTotalPages());
@@ -52,9 +53,9 @@ public class TaskController implements TasksApi {
     @Override
     public ResponseEntity<Task> create(@Valid @RequestBody TaskCreateRequest request) {
 
-        logger.info("Craete Task: {}", request);
+        logger.info("Create Task: {}", request);
         Task task = taskService.create(request);
-        return ResponseEntity.ok(task);
+        return ResponseEntity.status(HttpStatus.CREATED).body(task);
     }
 
     // Get a specific task by ID

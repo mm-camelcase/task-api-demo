@@ -1,5 +1,6 @@
 package com.camelcase.taskapi.service;
 
+import com.camelcase.taskapi.exception.BadRequestException;
 import com.camelcase.taskapi.exception.ResourceNotFoundException;
 import com.camelcase.taskapi.mapper.TaskMapper;
 import com.camelcase.taskapi.model.Task;
@@ -10,6 +11,7 @@ import com.camelcase.taskapi.model.entity.TaskStatusEnum;
 import com.camelcase.taskapi.repository.TaskRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -155,6 +157,38 @@ public class TaskServiceTest {
 
         assertThrows(ResourceNotFoundException.class, () -> taskService.update("1", request));
         verify(taskRepository, times(1)).findById(anyLong());
+    }
+
+    @Test
+    public void testGetWithIdThatIsNotANumber() {
+        assertThrows(BadRequestException.class, () -> taskService.get("abc"));
+        assertThrows(BadRequestException.class, () -> taskService.update("abc", new TaskUpdateRequest()));
+        assertThrows(BadRequestException.class, () -> taskService.delete("abc"));
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    public void testFindAllWithUnknownStatus() {
+        assertThrows(BadRequestException.class, () -> taskService.findAll(1, 10, "bogus"));
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    public void testFindAllWithSizeBelowOne() {
+        assertThrows(BadRequestException.class, () -> taskService.findAll(1, 0, null));
+        assertThrows(BadRequestException.class, () -> taskService.findAll(1, -5, null));
+        verifyNoInteractions(taskRepository);
+    }
+
+    @Test
+    public void testFindAllCapsPageSize() {
+        when(taskRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
+
+        taskService.findAll(1, 1_000_000, null);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(taskRepository).findAll(pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(TaskService.MAX_PAGE_SIZE);
     }
 
     @Test

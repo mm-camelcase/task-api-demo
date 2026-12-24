@@ -92,7 +92,8 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        // Hash the password once at startup. BCrypt is slow by design, and this runs on every request.
+        // Hash the password once, at startup. The lambda below runs on every request and BCrypt is
+        // slow by design.
         final String encodedPassword = passwordEncoder().encode(adminPasswordOrGenerated());
         return username -> {
             if (!adminUsername.equals(username)) {

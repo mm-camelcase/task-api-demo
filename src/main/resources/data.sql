@@ -4,7 +4,7 @@ INSERT INTO tasks (title, description, task_status, due_date) VALUES
 ('JWT Authentication', 'Secure login with token-based auth', 'COMPLETED', '2025-03-20'),
 ('Simulated Login', 'Test authentication easily in Swagger', 'PENDING', '2025-04-10'),
 ('Validation & Error Handling', 'Standardized request validation', 'IN_PROGRESS', '2025-04-15'),
-('Mock Data with Faker', 'Realistic tasks without a database', 'COMPLETED', '2025-03-30'),
+('Sample Data', 'Tasks loaded from data.sql at startup', 'COMPLETED', '2025-03-30'),
 ('Pagination & Filtering', 'Efficient data retrieval', 'PENDING', '2025-04-08'),
 ('Define OpenAPI Specification', 'Designing API using OpenAPI 3.0', 'IN_PROGRESS', '2025-04-12'),
 ('Auto-Generate Code with OpenAPI Generator', 'Generate API code using OpenAPI spec', 'COMPLETED', '2025-03-28'),

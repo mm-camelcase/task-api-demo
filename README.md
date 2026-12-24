@@ -43,13 +43,13 @@ Solid arrows are the path of a request. Dotted arrows show where the generated c
 
 ## Run it
 
-You need Java 17 and Maven 3.6.3 or newer.
+You need Java 17. The Maven wrapper (`./mvnw`) downloads Maven 3.9 on first use. An installed Maven 3.6.3 or newer also works.
 
 ```sh
 git clone https://github.com/mm-camelcase/task-api-demo.git
 cd task-api-demo
 export ADMIN_PASSWORD='choose-a-password'
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Then open http://localhost:8080/.
@@ -71,7 +71,7 @@ The generated values are for local demo use. For anything else, set all three:
 ```sh
 export ADMIN_PASSWORD='choose-a-password'
 export JWT_SECRET="$(openssl rand -base64 48)"
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 ### Get a token and call the API
@@ -288,10 +288,10 @@ mutation {
 ## Tests
 
 ```sh
-mvn verify
+./mvnw verify
 ```
 
-The tests need no external services. They use the in-memory H2 database. GitHub Actions runs the same command on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
+The tests need no external services. They use the in-memory H2 database. GitHub Actions runs `mvn -B verify` on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
 
 | Test class | What it covers |
 |---|---|

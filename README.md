@@ -1,5 +1,7 @@
 # Task API Demo
 
+[![CI](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml)
+
 A small task management API built API-first with Spring Boot 3 and Java 17. It has one entity, `Task`, and offers the same operations over REST and GraphQL, protected by JWT authentication.
 
 ## What this shows
@@ -289,7 +291,7 @@ mutation {
 mvn verify
 ```
 
-The tests need no external services. They use the in-memory H2 database.
+The tests need no external services. They use the in-memory H2 database. GitHub Actions runs the same command on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
 
 | Test class | What it covers |
 |---|---|

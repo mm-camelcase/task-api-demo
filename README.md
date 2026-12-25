@@ -285,10 +285,12 @@ mutation {
 ## Tests
 
 ```sh
-./mvnw verify
+make check
 ```
 
-The tests need no external services. They use the in-memory H2 database. GitHub Actions runs `mvn -B verify` on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
+`make check` runs everything: it compiles the code and runs every test, including the layering test, with `./mvnw -B verify`.
+
+The tests need no external services. They use the in-memory H2 database. GitHub Actions runs `make check` on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
 
 | Test class | What it covers |
 |---|---|
@@ -299,6 +301,7 @@ The tests need no external services. They use the in-memory H2 database. GitHub 
 | `TaskControllerTest` | Controller mappings with a standalone MockMvc and no security. |
 | `TaskRepositoryTest` | The repository queries, with `@DataJpaTest`. |
 | `TaskApiApplicationTest` | The application starts with no secrets configured. |
+| `ArchitectureTest` | The layering rules, checked with ArchUnit. Controllers call the service and the service calls the repository. Controllers do not use the JPA classes. No package cycles. |
 
 ## Limits of this demo
 

@@ -7,7 +7,6 @@ import com.camelcase.taskapi.model.TaskCreateRequest;
 import com.camelcase.taskapi.model.TaskPage;
 import com.camelcase.taskapi.model.TaskUpdateRequest;
 import com.camelcase.taskapi.service.TaskService;
-import com.camelcase.taskapi.model.entity.TaskStatusEnum;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -31,7 +30,8 @@ public class TaskGraphQLController {
      * Query to fetch a paginated list of tasks.
      */
     @QueryMapping(name = "taskPage")
-    public TaskPage taskPage(@Argument Integer page, @Argument Integer size, @Argument TaskStatusEnum taskStatus) {
+    public TaskPage taskPage(@Argument Integer page, @Argument Integer size, @Argument Task.TaskStatusEnum taskStatus) {
+        // taskStatus is the generated API enum. A controller does not use model.entity (see ArchitectureTest).
         // page and size are optional in the schema. The defaults are the same as for GET /tasks.
         Page<Task> pageResult = taskService.findAll(
                 page != null ? page : 1,

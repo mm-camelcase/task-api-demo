@@ -231,6 +231,21 @@ class TaskApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.taskPage.tasks[0].taskStatus").value("COMPLETED"));
     }
 
+    // The controller binds the argument to the generated API enum and passes its name to the service.
+    @ParameterizedTest
+    @ValueSource(strings = { "PENDING", "IN_PROGRESS", "COMPLETED" })
+    void graphQlFilterAcceptsEveryStatusInTheSchema(String taskStatus) throws Exception {
+        save("One", TaskStatusEnum.PENDING);
+        save("Two", TaskStatusEnum.IN_PROGRESS);
+        save("Three", TaskStatusEnum.COMPLETED);
+
+        graphQl("{ taskPage(taskStatus: " + taskStatus + ") { totalItems tasks { taskStatus } } }")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errors").doesNotExist())
+                .andExpect(jsonPath("$.data.taskPage.totalItems").value(1))
+                .andExpect(jsonPath("$.data.taskPage.tasks[0].taskStatus").value(taskStatus));
+    }
+
     @Test
     void graphQlTaskPageWithoutArgumentsUsesTheDefaults() throws Exception {
         save("One", TaskStatusEnum.PENDING);

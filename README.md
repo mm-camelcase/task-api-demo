@@ -1,18 +1,25 @@
-# Task API Demo
+<h1 align="center">Task API Demo</h1>
 
-A small task management API built API-first with Spring Boot 3 and Java 17. It has one entity, `Task`, and offers the same operations over REST and GraphQL, protected by JWT authentication.
+<p align="center">
+  <strong>One task API, over REST and GraphQL.</strong><br>
+  A small task management API built API-first with Spring Boot 3 and Java 17. It has one entity, <code>Task</code>, and offers the same operations over REST and GraphQL, protected by JWT authentication.
+</p>
 
-| | |
-| --- | --- |
-| **Status** | Working demo. Runs on your machine. See [Limits](#limits). |
-| **Stack** | Java 17, Spring Boot 3.1.3, Spring Security with JWT, Spring GraphQL, Spring Data JPA, H2, OpenAPI Generator |
-| **Run it** | `./mvnw spring-boot:run`, then [get a token](#run-it) |
-| **Check it** | `make check` [![CI](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml) |
-| **For agents** | [`AGENTS.md`](AGENTS.md) |
-| **Licence** | [MIT](LICENSE) |
+<p align="center">
+  <a href="https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Java" src="https://img.shields.io/badge/Java-orange?logo=openjdk&logoColor=white">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring_Boot-6DB33F?logo=springboot&logoColor=white">
+  <img alt="GraphQL" src="https://img.shields.io/badge/GraphQL-E10098?logo=graphql&logoColor=white">
+</p>
 
-> [!NOTE]
-> It runs on Spring Boot 3.1.3, which no longer gets open source fixes, and the GraphiQL page is blank at present. See [Limits](#limits).
+<p align="center">
+  <a href="#run-it">Run it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#rest-api">REST API</a> ·
+  <a href="#graphql-api">GraphQL API</a> ·
+  <a href="#limits">Limits</a> ·
+  <a href="AGENTS.md">For agents</a>
+</p>
 
 <p align="center">
   <picture>
@@ -20,6 +27,10 @@ A small task management API built API-first with Spring Boot 3 and Java 17. It h
     <img src="docs/readme/overview-light.svg" width="560" alt="Diagram: The contract, task-api-spec.yaml in OpenAPI 3.0, is written first. Two things are generated from it: OpenAPI Generator makes the TasksApi interface and the models, which TaskController implements, and openapi-to-graphql makes the GraphQL schema task.graphqls, which TaskGraphQLController maps. Inside the Spring Boot app a JWT filter checks the bearer token, then the request reaches one of two APIs, /tasks or /graphql, and both call TaskService. Tests send requests through the real filter chain. TaskService stores tasks through Spring Data JPA in an in-memory H2 database.">
   </picture>
 </p>
+
+**Status:** working demo. It runs on your machine. It is on Spring Boot 3.1.3, which no longer gets open source fixes, and the GraphiQL page is blank at present. See [Limits](#limits).
+
+**Stack:** Java 17, Spring Boot 3.1.3, Spring Security with JWT, Spring GraphQL, Spring Data JPA, H2, OpenAPI Generator.
 
 ## What it shows
 

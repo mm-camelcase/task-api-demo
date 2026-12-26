@@ -1,17 +1,75 @@
 # Task API Demo
 
-[![CI](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml)
-
 A small task management API built API-first with Spring Boot 3 and Java 17. It has one entity, `Task`, and offers the same operations over REST and GraphQL, protected by JWT authentication.
 
-## What this shows
+| | |
+| --- | --- |
+| **Status** | Working demo. Runs on your machine. See [Limits](#limits). |
+| **Stack** | Java 17, Spring Boot 3.1.3, Spring Security with JWT, Spring GraphQL, Spring Data JPA, H2, OpenAPI Generator |
+| **Run it** | `./mvnw spring-boot:run`, then [get a token](#run-it) |
+| **Check it** | `make check` [![CI](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/mm-camelcase/task-api-demo/actions/workflows/ci.yml) |
+| **For agents** | [`AGENTS.md`](AGENTS.md) |
+| **Licence** | [MIT](LICENSE) |
 
-- **API-first.** `task-api-spec.yaml` (OpenAPI 3.0) is written first. OpenAPI Generator produces the `TasksApi` interface and the request and response models from it. `TaskController` implements that interface, so its method signatures come from the spec. Integration tests check the parameter names and status codes.
-- **One service, two APIs.** `TaskController` (REST) and `TaskGraphQLController` (GraphQL) both call `TaskService`. The same validation rules and paging limits apply to both.
-- **Stateless JWT security.** A filter in the Spring Security filter chain checks the bearer token on every request. The public paths are listed once, in `SecurityConfig`.
-- **Tests through the real filter chain.** Integration tests start the whole application and send requests with and without a token.
+> [!NOTE]
+> It runs on Spring Boot 3.1.3, which no longer gets open source fixes, and the GraphiQL page is blank at present. See [Limits](#limits).
 
-## Request flow
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/overview-dark.svg">
+    <img src="docs/readme/overview-light.svg" width="560" alt="Diagram: The contract, task-api-spec.yaml in OpenAPI 3.0, is written first. Two things are generated from it: OpenAPI Generator makes the TasksApi interface and the models, which TaskController implements, and openapi-to-graphql makes the GraphQL schema task.graphqls, which TaskGraphQLController maps. Inside the Spring Boot app a JWT filter checks the bearer token, then the request reaches one of two APIs, /tasks or /graphql, and both call TaskService. Tests send requests through the real filter chain. TaskService stores tasks through Spring Data JPA in an in-memory H2 database.">
+  </picture>
+</p>
+
+## What it shows
+
+- **API-first.** [`task-api-spec.yaml`](task-api-spec.yaml) (OpenAPI 3.0) is written first. OpenAPI Generator produces the [`TasksApi`](src/main/java/com/camelcase/taskapi/api/TasksApi.java) interface and the request and response models from it. [`TaskController`](src/main/java/com/camelcase/taskapi/controller/TaskController.java) implements that interface, so its method signatures come from the spec. Integration tests check the parameter names and status codes.
+- **One service, two APIs.** `TaskController` (REST) and [`TaskGraphQLController`](src/main/java/com/camelcase/taskapi/controller/TaskGraphQLController.java) (GraphQL) both call [`TaskService`](src/main/java/com/camelcase/taskapi/service/TaskService.java). The same validation rules and paging limits apply to both.
+- **Stateless JWT security.** A filter in the Spring Security filter chain checks the bearer token on every request. The public paths are listed once, in [`SecurityConfig`](src/main/java/com/camelcase/taskapi/security/SecurityConfig.java).
+- **Tests through the real filter chain.** [`SecurityFilterChainIntegrationTest`](src/test/java/com/camelcase/taskapi/security/SecurityFilterChainIntegrationTest.java) starts the whole application and sends requests with and without a token.
+- **Layering checked by a test.** [`ArchitectureTest`](src/test/java/com/camelcase/taskapi/ArchitectureTest.java) checks the layering rules with ArchUnit, as part of `make check`.
+
+## Run it
+
+You need Java 17. The Maven wrapper (`./mvnw`) downloads Maven 3.9 on first use. An installed Maven 3.6.3 or newer also works.
+
+```sh
+git clone https://github.com/mm-camelcase/task-api-demo.git
+cd task-api-demo
+export ADMIN_PASSWORD='choose-a-password'
+./mvnw spring-boot:run
+```
+
+Then open http://localhost:8080/.
+
+The app uses an in-memory H2 database and loads sample tasks from `src/main/resources/data.sql` at startup. The data is lost when the app stops.
+
+### Get a token and call the API
+
+```sh
+curl -X POST http://localhost:8080/api/auth/login \
+    -H "Content-Type: application/json" \
+    -d "{\"username\": \"admin\", \"password\": \"$ADMIN_PASSWORD\"}"
+```
+
+Example response:
+
+```json
+{
+  "access_token": "your-jwt-token",
+  "expires_in": "3600",
+  "token_type": "Bearer"
+}
+```
+
+Send the token in the `Authorization` header:
+
+```sh
+curl "http://localhost:8080/tasks?taskStatus=completed&page=1&size=5" \
+    -H "Authorization: Bearer your-jwt-token"
+```
+
+## How it works
 
 ```mermaid
 flowchart TB
@@ -41,27 +99,12 @@ flowchart TB
 
 Solid arrows are the path of a request. Dotted arrows show where the generated code and the GraphQL schema come from.
 
-## Run it
-
-You need Java 17. The Maven wrapper (`./mvnw`) downloads Maven 3.9 on first use. An installed Maven 3.6.3 or newer also works.
-
-```sh
-git clone https://github.com/mm-camelcase/task-api-demo.git
-cd task-api-demo
-export ADMIN_PASSWORD='choose-a-password'
-./mvnw spring-boot:run
-```
-
-Then open http://localhost:8080/.
-
-The app uses an in-memory H2 database and loads sample tasks from `src/main/resources/data.sql` at startup. The data is lost when the app stops.
-
-### Configuration
+## Configuration
 
 No credentials are stored in this repository. The app reads them from environment variables (see [`application.yml`](src/main/resources/application.yml)):
 
 | Variable | Purpose | If it is not set |
-|---|---|---|
+| --- | --- | --- |
 | `ADMIN_USERNAME` | Demo user name | `admin` |
 | `ADMIN_PASSWORD` | Demo user password | A random password is made at startup and written once to the log |
 | `JWT_SECRET` | Signing secret for tokens, at least 32 bytes | A random key is made at startup, so tokens stop working when the app restarts |
@@ -74,35 +117,10 @@ export JWT_SECRET="$(openssl rand -base64 48)"
 ./mvnw spring-boot:run
 ```
 
-### Get a token and call the API
-
-```sh
-curl -X POST http://localhost:8080/api/auth/login \
-    -H "Content-Type: application/json" \
-    -d "{\"username\": \"admin\", \"password\": \"$ADMIN_PASSWORD\"}"
-```
-
-Example response:
-
-```json
-{
-  "access_token": "your-jwt-token",
-  "expires_in": "3600",
-  "token_type": "Bearer"
-}
-```
-
-Send the token in the `Authorization` header:
-
-```sh
-curl "http://localhost:8080/tasks?taskStatus=completed&page=1&size=5" \
-    -H "Authorization: Bearer your-jwt-token"
-```
-
 ## REST API
 
 | Method and path | What it does | Success |
-|---|---|---|
+| --- | --- | --- |
 | `POST /api/auth/login` | Returns a token for the demo user | 200 |
 | `GET /tasks` | Lists tasks, one page at a time | 200 |
 | `POST /tasks` | Creates a task | 201 |
@@ -125,35 +143,6 @@ Errors:
 
 The full contract is in [`task-api-spec.yaml`](task-api-spec.yaml).
 
-## API documentation pages
-
-The home page at http://localhost:8080/ links to these pages. None of them needs a token to open.
-
-<p align="center">
-  <img src="./assets/images/home.png" alt="Home page of the app with five buttons: Swagger UI, ReDoc, Stoplight Elements, RapiDoc and GraphiQL" width="500">
-</p>
-
-| Page | URL | Can send requests | Notes |
-|---|---|---|---|
-| Swagger UI (springdoc) | http://localhost:8080/swagger-ui.html | Yes | Redirects to `/swagger-ui/index.html` |
-| Swagger UI (static page) | http://localhost:8080/swagger.html | Yes | |
-| ReDoc | http://localhost:8080/redoc.html | No | Read only |
-| Stoplight Elements | http://localhost:8080/stoplight.html | Yes | |
-| RapiDoc | http://localhost:8080/rapidoc.html | Yes | |
-| GraphiQL | http://localhost:8080/graphiql | | Blank at present, see [Limits of this demo](#limits-of-this-demo) |
-| OpenAPI document | http://localhost:8080/v3/api-docs | | JSON, generated by springdoc |
-| GraphQL schema | http://localhost:8080/graphql/schema | | |
-
-The four static pages (`swagger.html`, `redoc.html`, `stoplight.html`, `rapidoc.html`) load their scripts from public CDNs, so the browser needs internet access.
-
-### Authentication in the documentation pages
-
-The login endpoint follows the OAuth2 password flow, so Swagger UI can call it for you. Click **Authorize**, enter the demo user name and password, and Swagger UI sends the token with each request.
-
-![Swagger UI Authorize dialog for the OAuth2 password flow, with username and password fields and the token URL /api/auth/login](./assets/images/docauth.png)
-
-This login is for the demo. A production service would normally use an external identity provider and the authorization code flow.
-
 ## GraphQL API
 
 The endpoint is `POST /graphql`. The schema is in [`task.graphqls`](src/main/resources/graphql/task.graphqls). Every request needs a token:
@@ -164,6 +153,9 @@ curl -X POST http://localhost:8080/graphql \
     -H "Content-Type: application/json" \
     -d '{"query": "{ taskPage(page: 1, size: 5) { totalItems tasks { id title taskStatus } } }"}'
 ```
+
+<details>
+<summary><strong>The queries and mutations: list, get, create, update and delete</strong></summary>
 
 List tasks. `page`, `size` and `taskStatus` are optional:
 
@@ -235,45 +227,79 @@ mutation {
 }
 ```
 
+</details>
+
+## API documentation pages
+
+The home page at http://localhost:8080/ links to these pages. None of them needs a token to open.
+
+<p align="center">
+  <img src="./assets/images/home.png" alt="Home page of the app with five buttons: Swagger UI, ReDoc, Stoplight Elements, RapiDoc and GraphiQL" width="500">
+</p>
+
+| Page | URL | Can send requests | Notes |
+| --- | --- | --- | --- |
+| Swagger UI (springdoc) | http://localhost:8080/swagger-ui.html | Yes | Redirects to `/swagger-ui/index.html` |
+| Swagger UI (static page) | http://localhost:8080/swagger.html | Yes | |
+| ReDoc | http://localhost:8080/redoc.html | No | Read only |
+| Stoplight Elements | http://localhost:8080/stoplight.html | Yes | |
+| RapiDoc | http://localhost:8080/rapidoc.html | Yes | |
+| GraphiQL | http://localhost:8080/graphiql | | Blank at present, see [Limits](#limits) |
+| OpenAPI document | http://localhost:8080/v3/api-docs | | JSON, generated by springdoc |
+| GraphQL schema | http://localhost:8080/graphql/schema | | |
+
+The four static pages (`swagger.html`, `redoc.html`, `stoplight.html`, `rapidoc.html`) load their scripts from public CDNs, so the browser needs internet access.
+
+### Authentication in the documentation pages
+
+The login endpoint follows the OAuth2 password flow, so Swagger UI can call it for you. Click **Authorize**, enter the demo user name and password, and Swagger UI sends the token with each request.
+
+![Swagger UI Authorize dialog for the OAuth2 password flow, with username and password fields and the token URL /api/auth/login](./assets/images/docauth.png)
+
+This login is for the demo. A production service would normally use an external identity provider and the authorization code flow.
+
 ## How it was built
 
 1. **Write the spec.** `task-api-spec.yaml` defines the endpoints, the request and response models and the validation rules.
-
-2. **Generate the interface and models.** The generated code is committed under `api/` and `model/`. `.openapi-generator/VERSION` records the generator version.
-
-   ```sh
-   PROJECT_NAME=taskapi
-   PACKAGE_NAME=com.camelcase
-
-   docker run --rm -v ${PWD}:/local -u $(id -u):$(id -g) openapitools/openapi-generator-cli generate \
-     -i /local/task-api-spec.yaml \
-     -g spring \
-     -o /local \
-     --additional-properties=library=spring-boot,useSpringBoot3=true,java17=true,dateLibrary=java8,interfaceOnly=true \
-     --api-package=${PACKAGE_NAME}.${PROJECT_NAME}.api \
-     --model-package=${PACKAGE_NAME}.${PROJECT_NAME}.model \
-     --group-id=${PACKAGE_NAME} \
-     --artifact-id=${PROJECT_NAME} \
-     --package-name=${PACKAGE_NAME}.${PROJECT_NAME}
-   ```
-
-   `interfaceOnly=true` keeps the generated interface apart from the hand-written controller.
-
+2. **Generate the interface and models** with OpenAPI Generator. The generated code is committed under `api/` and `model/`. `.openapi-generator/VERSION` records the generator version. `interfaceOnly=true` keeps the generated interface apart from the hand-written controller.
 3. **Write the rest by hand.** The controller, `TaskService`, the JPA entity and repository, the exception handlers and the security configuration.
+4. **Generate the GraphQL schema from the same spec** with `openapi-to-graphql-cli`. `TaskGraphQLController` maps the queries and mutations of that schema to `TaskService`.
 
-4. **Generate the GraphQL schema from the same spec.**
+<details>
+<summary><strong>The command for step 2: generate the interface and models</strong></summary>
 
-   ```sh
-   docker run --rm -v $(pwd):/app -w /app -u $(id -u):$(id -g) node:22 npx openapi-to-graphql-cli ./task-api-spec.yaml \
-   --save schema.graphql
+```sh
+PROJECT_NAME=taskapi
+PACKAGE_NAME=com.camelcase
 
-   mv schema.graphql src/main/resources/graphql/task.graphqls
-   ```
+docker run --rm -v ${PWD}:/local -u $(id -u):$(id -g) openapitools/openapi-generator-cli generate \
+  -i /local/task-api-spec.yaml \
+  -g spring \
+  -o /local \
+  --additional-properties=library=spring-boot,useSpringBoot3=true,java17=true,dateLibrary=java8,interfaceOnly=true \
+  --api-package=${PACKAGE_NAME}.${PROJECT_NAME}.api \
+  --model-package=${PACKAGE_NAME}.${PROJECT_NAME}.model \
+  --group-id=${PACKAGE_NAME} \
+  --artifact-id=${PROJECT_NAME} \
+  --package-name=${PACKAGE_NAME}.${PROJECT_NAME}
+```
 
-   `TaskGraphQLController` maps the queries and mutations of that schema to `TaskService`.
+</details>
+
+<details>
+<summary><strong>The command for step 4: generate the GraphQL schema</strong></summary>
+
+```sh
+docker run --rm -v $(pwd):/app -w /app -u $(id -u):$(id -g) node:22 npx openapi-to-graphql-cli ./task-api-spec.yaml \
+--save schema.graphql
+
+mv schema.graphql src/main/resources/graphql/task.graphqls
+```
+
+</details>
 
 | Part | Generated | Written by hand |
-|---|---|---|
+| --- | --- | --- |
 | Controller interface (`TasksApi`) | Yes, by OpenAPI Generator | `TaskController` implements it |
 | Models (`Task`, `TaskCreateRequest`, `TaskUpdateRequest`, `TaskPage`, `ErrorResponse`) | Yes, by OpenAPI Generator | No |
 | Validation annotations (`@NotNull`, `@Size`) | Yes, from the rules in the spec | `@Valid` on the REST and GraphQL inputs |
@@ -284,16 +310,10 @@ mutation {
 
 ## Tests
 
-```sh
-make check
-```
-
-`make check` runs everything: it compiles the code and runs every test, including the layering test, with `./mvnw -B verify`.
-
-The tests need no external services. They use the in-memory H2 database. GitHub Actions runs `make check` on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
+The tests need no external services. They use the in-memory H2 database.
 
 | Test class | What it covers |
-|---|---|
+| --- | --- |
 | `SecurityFilterChainIntegrationTest` | The real security filter chain. No token, a malformed token, a wrongly signed token and an expired token all get 401 and do not reach the service. A valid token gets 200. The token is checked once per request. Public paths need no token. Login works and rejects a wrong password. |
 | `TaskApiIntegrationTest` | REST and GraphQL with a token, against H2. Filter by `taskStatus`, 201 on create, 400 for invalid input, the page size cap, no exception message on a 500, GraphQL queries and mutations with validation. |
 | `JwtUtilTest` | Signing and checking tokens, the minimum secret length, the random key when no secret is set. |
@@ -303,7 +323,7 @@ The tests need no external services. They use the in-memory H2 database. GitHub 
 | `TaskApiApplicationTest` | The application starts with no secrets configured. |
 | `ArchitectureTest` | The layering rules, checked with ArchUnit. Controllers call the service and the service calls the repository. Controllers do not use the JPA classes. No package cycles. |
 
-## Limits of this demo
+## Limits
 
 - One demo user, read from configuration. There is no user store, there are no roles and login is not rate limited.
 - The database is H2 in memory. Hibernate creates the schema. There are no migrations.
@@ -311,6 +331,18 @@ The tests need no external services. They use the in-memory H2 database. GitHub 
 - The GraphiQL page at `/graphiql` is blank at present. The page built into this Spring Boot version loads the newest GraphiQL script from a CDN, and current GraphiQL releases no longer have that file. Newer Spring Boot versions pin the script version. The GraphQL API itself works with curl or any GraphQL client.
 - The generated code is committed. It is not generated during the build.
 
-## License
+More known gaps are listed in [`docs/SECURITY.md`](docs/SECURITY.md).
 
-MIT. See [LICENSE](LICENSE).
+## Work on it
+
+```sh
+make check
+```
+
+`make check` runs everything: it compiles the code and runs every test, including the layering test, with `./mvnw -B verify`. GitHub Actions runs `make check` on every push and pull request to `main` (see [`ci.yml`](.github/workflows/ci.yml)).
+
+Coding agents: read [`AGENTS.md`](AGENTS.md) first. It has the commands, the layering rules and the rules for the generated code.
+
+## Licence
+
+[MIT](LICENSE)

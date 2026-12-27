@@ -1,0 +1,14 @@
+{
+  "tiers": {
+    "low": [
+      "src/test/java/com/camelcase/taskapi/controller/**",
+      "src/test/java/com/camelcase/taskapi/service/**",
+      "src/test/java/com/camelcase/taskapi/repository/**",
+      "README.md"
+    ]
+  },
+  "checks": {
+    "java": "17",
+    "run": "make check"
+  }
+}

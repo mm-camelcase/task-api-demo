@@ -49,7 +49,6 @@ No issue is open for these yet. Some are also in the README under "Limits of thi
 - A token lasts one hour. There is no way to revoke one token.
 - If `ADMIN_PASSWORD` is not set, the app makes a password and writes it once to the log. That is for local use.
 - Spring Boot 3.1.3 no longer gets open source fixes. Known flaws in it and in the libraries it manages stay until the upgrade.
-- `GraphQLExceptionHandler` returns the message of every exception to the client. REST hides the cause of an unexpected error. GraphQL does not.
 - GraphQL has no limit on query depth or cost. Introspection is on, and `/graphql/schema` needs no token.
 - `TaskController` and `TaskService` write task content to the log.
 - `rapidoc.html` and `stoplight.html` load a script with no fixed version. No documentation page uses subresource integrity.

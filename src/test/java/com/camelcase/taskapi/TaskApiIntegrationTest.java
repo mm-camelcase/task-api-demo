@@ -30,6 +30,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -296,6 +298,65 @@ class TaskApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.delete.success").value(true));
 
         assertThat(taskRepository.existsById(id)).isFalse();
+    }
+
+    // --- GraphQL: what a client is told about an error ---
+
+    @Test
+    void graphQlUnexpectedErrorDoesNotLeakTheCause() throws Exception {
+        doThrow(new IllegalStateException("internal detail that must stay on the server"))
+                .when(taskService).get("1");
+
+        graphQl("{ task(id: \"1\") { id } }")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.errors[0].message").value("An unexpected error occurred."))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("INTERNAL_ERROR"))
+                .andExpect(content().string(not(containsString("internal detail"))));
+    }
+
+    @Test
+    void graphQlNotFoundKeepsItsMessage() throws Exception {
+        graphQl("{ task(id: \"999999\") { id } }")
+                .andExpect(jsonPath("$.errors[0].message").value("Task with ID 999999 not found"))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("NOT_FOUND"));
+    }
+
+    @Test
+    void graphQlBadRequestKeepsItsMessage() throws Exception {
+        graphQl("{ task(id: \"abc\") { id } }")
+                .andExpect(jsonPath("$.errors[0].message").value("Task id must be a number"))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void graphQlValidationErrorNamesTheField() throws Exception {
+        graphQl("mutation { create(taskCreateRequestInput: { title: \"ab\", taskStatus: PENDING, dueDate: \"2030-01-01\" }) { id } }")
+                .andExpect(jsonPath("$.errors[0].message", containsString("title: size must be between 3 and 100")))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"));
+    }
+
+    // dueDate is a String in the schema and a date in the model, so it fails when the argument is bound.
+    @Test
+    void graphQlValueThatCannotBeBoundNamesTheField() throws Exception {
+        graphQl("mutation { create(taskCreateRequestInput: { title: \"Write tests\", taskStatus: PENDING, dueDate: \"tomorrow\" }) { id } }")
+                .andExpect(jsonPath("$.errors[0].message").value("Invalid value for: dueDate"))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("BAD_REQUEST"));
+
+        assertThat(taskRepository.count()).isZero();
+    }
+
+    // Nothing raises these today. Without their own case they would read as an unexpected error.
+    @Test
+    void graphQlAccessAndSignInErrorsAreClassified() throws Exception {
+        doThrow(new AccessDeniedException("internal rule name")).when(taskService).get("1");
+        doThrow(new BadCredentialsException("internal sign-in detail")).when(taskService).get("2");
+
+        graphQl("{ task(id: \"1\") { id } }")
+                .andExpect(jsonPath("$.errors[0].message").value("Access denied."))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("FORBIDDEN"));
+        graphQl("{ task(id: \"2\") { id } }")
+                .andExpect(jsonPath("$.errors[0].message").value("Authentication failed."))
+                .andExpect(jsonPath("$.errors[0].extensions.classification").value("UNAUTHORIZED"));
     }
 
     // --- helpers ---

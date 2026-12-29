@@ -3,6 +3,7 @@ package com.camelcase.taskapi.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -24,6 +25,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.camelcase.taskapi.AbstractIntegrationTest;
@@ -153,6 +155,20 @@ class SecurityFilterChainIntegrationTest extends AbstractIntegrationTest {
         mockMvc.perform(get("/tasks").header(AUTHORIZATION, bearer(token))).andExpect(status().isOk());
 
         verify(passwordEncoder, never()).encode(any());
+    }
+
+    // --- access denied inside a controller call ---
+
+    // Nothing in the app raises this today: there is no method security. The service spy stands in
+    // for a rule that would, so the request goes through the real filter chain and exception advice.
+    @Test
+    void accessDeniedInsideTheControllerCallIs403() throws Exception {
+        doThrow(new AccessDeniedException("internal rule name")).when(taskService).get("1");
+
+        mockMvc.perform(get("/tasks/1").header(AUTHORIZATION, bearer(validToken())))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error").value("Access denied"))
+                .andExpect(jsonPath("$.details[0]").value("You do not have permission to access this resource."));
     }
 
     // --- one list of public paths ---

@@ -43,7 +43,7 @@ This is a public demo. It runs on a developer machine, with an in-memory databas
 
 ## Known gaps
 
-No issue is open for these yet. Some are also in the README under "Limits of this demo".
+No issue is open for these yet. The README's "Scope" says what the demo covers.
 
 - One demo user, read from configuration. No user store, no roles, no rate limit on login.
 - A token lasts one hour. There is no way to revoke one token.
